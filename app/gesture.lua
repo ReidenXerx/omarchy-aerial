@@ -142,9 +142,33 @@ end
 -- has to come off first. Removing one that was never there is an error Hyprland
 -- raises past pcall, so remember instead of asking: the config's Lua state
 -- outlives an eval, and a config reload drops both the flag and the gestures.
-if _G.__aerial_registered then
-  for _, fingers in ipairs({ 3, 4 }) do
-    for _, direction in ipairs({ "up", "down" }) do
+--
+-- Omarchy's default gestures land first, and newer versions of them claim
+-- three up, three down and four down. Hyprland offers no way to list gestures,
+-- so read which ones that module registers. A module that never loaded means
+-- omarchy_default_gestures is off and there is nothing of theirs to take over.
+local function omarchyHolds()
+  local held = {}
+  if not package.loaded["default.hypr.gestures"] then return held end
+  local path = package.searchpath("default.hypr.gestures", package.path)
+  local file = path and io.open(path, "r")
+  if not file then return held end
+  local source = file:read(65536) or ""
+  file:close()
+  for line in source:gmatch("[^\n]+") do
+    if not line:match("^%s*%-%-") then
+      local fingers, direction = line:match('fingers%s*=%s*(%d+)%s*,%s*direction%s*=%s*"(%a+)"')
+      if fingers then held[fingers .. direction] = true end
+    end
+  end
+  return held
+end
+
+local ours = _G.__aerial_registered
+local held = ours and {} or omarchyHolds()
+for _, fingers in ipairs({ 3, 4 }) do
+  for _, direction in ipairs({ "up", "down" }) do
+    if ours or held[fingers .. direction] then
       hl.gesture({ fingers = fingers, direction = direction, action = "unset" })
     end
   end

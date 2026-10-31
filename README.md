@@ -138,8 +138,12 @@ Nothing on disk. The plugin writes no files and keeps no state.
 While the shell is running it registers four touchpad gestures (three and four
 fingers, up and down) through Hyprland's own Lua API, and re-registers them
 after a config reload — the same way a runtime keybinding works. They exist only
-for as long as the plugin is loaded. It reads one path, the symlink Omarchy
-keeps its current wallpaper behind, and only uses it as an image source.
+for as long as the plugin is loaded. Omarchy's own defaults on those swipes
+(three up for the AI console, three down for the menu, four down for fullscreen)
+step aside while it is, and come back with a reload once it is gone; their
+keyboard shortcuts keep working. It reads two paths: the symlink Omarchy keeps
+its current wallpaper behind, only ever used as an image source, and Omarchy's
+gesture defaults, to see which of those swipes it holds.
 
 It never edits your Hyprland config; the `SUPER + A` binding above is a line you
 add yourself if you want it.
