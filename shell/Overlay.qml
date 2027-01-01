@@ -205,10 +205,17 @@ Scope {
 
   Connections {
     target: root.service
-    function onArming() { root.sync() }
+    function onArming() {
+      root.pendingFocus = ""
+      root.sync()
+    }
   }
 
-  onOpenedChanged: if (!root.opened) root.forget()
+  onOpenedChanged: {
+    if (root.opened) return
+    root.forget()
+    if (root.pendingFocus) Qt.callLater(root.bringSelectedForward)
+  }
 
   // A window that has just been sent elsewhere or closed should leave the
   // spread, but only once the compositor has confirmed it.
@@ -292,9 +299,21 @@ Scope {
 
   function dismiss() { if (root.service) root.service.hide() }
 
+  property string pendingFocus: ""
+
+  function bringSelectedForward() {
+    const address = root.pendingFocus
+    root.pendingFocus = ""
+    if (root.opened || !address) return
+    const target = 'window = "address:' + address + '"'
+    Hyprland.dispatch("hl.dsp.focus({ " + target + " })")
+    Hyprland.dispatch('hl.dsp.window.alter_zorder({ mode = "top", ' + target + ' })')
+  }
+
   function focusWindow(address) {
-    if (!address) return
-    Hyprland.dispatch('hl.dsp.focus({ window = "address:0x' + address + '" })')
+    const hex = String(address || "").replace(/^0x/i, "")
+    if (!/^[0-9a-f]+$/i.test(hex)) return
+    root.pendingFocus = "0x" + hex
     root.dismiss()
   }
 
